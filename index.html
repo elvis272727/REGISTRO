@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Compras y Ventas</title>
+
+  <!-- Librerías para PDF y Excel -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #2c3e50, #3498db, #8e44ad);
+      background-attachment: fixed;
+      margin: 0;
+      padding: 20px;
+      color: #2c3e50;
+    }
+    .container {
+      max-width: 1200px;
+      margin: auto;
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+    h2 { margin-top: 0; margin-bottom: 20px; color: #2c3e50; font-size: 26px; border-left: 6px solid #8e44ad; padding-left: 12px; }
+    label { display: block; margin-top: 12px; font-weight: 600; color: #2c3e50; }
+    input, select { width: 100%; padding: 12px; margin-top: 6px; border: 1px solid #ddd; border-radius: 8px; }
+    button { margin-top: 15px; padding: 12px 22px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    .btn-primary { background: #27ae60; color: #fff; }
+    .btn-secondary { background: #2980b9; color: #fff; }
+    .btn-danger { background: #e74c3c; color: #fff; }
+    .btn-pdf { background: #8e44ad; color: #fff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; border-radius: 10px; overflow: hidden; }
+    th, td { padding: 14px; border: 1px solid #eee; text-align: center; }
+    th { background: linear-gradient(135deg, #34495e, #8e44ad); color: white; }
+    tr:nth-child(even) { background: #f4f6f9; }
+    .actions button { margin: 3px; padding: 8px 14px; font-size: 0.9rem; }
+    .search { margin-top: 15px; margin-bottom: 10px; padding: 10px; border-radius: 8px; border: 1px solid #ddd; width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- VENTAS -->
+    <h2>Registro de Ventas</h2>
+    <form id="ventaForm">
+      <label>Fecha:</label>
+      <input type="date" id="ventaFecha">
+      <label>Nombre:</label>
+      <input type="text" id="ventaNombre">
+      <label>Tipo:</label>
+      <select id="ventaTipo">
+        <option value="">-- Seleccione --</option>
+        <option>Chispa</option><option>Montaña</option><option>Antarpa</option>
+        <option>Cancha</option><option>Maíz</option><option>Habas</option>
+        <option>Quinua</option><option>Frejol</option>
+      </select>
+      <label>Calidad:</label>
+      <select id="ventaCalidad">
+        <option value="">-- Seleccione --</option>
+        <option>Extra</option><option>Tamal</option>
+        <option>Primera</option><option>Segunda</option>
+      </select>
+      <label>Precio por kilo:</label>
+      <input type="number" id="ventaPrecio" step="0.01">
+      <label>Sacos:</label>
+      <input type="number" id="ventaSacos">
+      <label>Pago:</label>
+      <input type="number" id="ventaPago" step="0.01">
+      <button type="submit" class="btn-primary">Registrar Venta</button>
+    </form>
+
+    <!-- Campo de búsqueda -->
+    <input type="text" id="searchVentas" class="search" placeholder="Buscar venta por nombre...">
+
+    <button class="btn-pdf" onclick="exportVentasPDF()">Exportar Ventas PDF</button>
+    <button class="btn-secondary" onclick="exportVentasExcel()">Exportar Ventas Excel</button>
+
+    <table id="tablaVentas">
+      <thead>
+        <tr>
+          <th>Fecha</th><th>Nombre</th><th>Tipo</th><th>Calidad</th>
+          <th>Precio</th><th>Sacos</th><th>Kilos</th><th>Total</th><th>Pago</th><th>Nuevo Total</th><th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <!-- COMPRAS -->
+    <h2>Registro de Compras</h2>
+    <form id="compraForm">
+      <label>Fecha:</label>
+      <input type="date" id="compraFecha">
+      <label>Nombre:</label>
+      <input type="text" id="compraNombre">
+      <label>Tipo:</label>
+      <select id="compraTipo">
+        <option value="">-- Seleccione --</option>
+        <option>Chispa</option><option>Montaña</option><option>Antarpa</option>
+        <option>Cancha</option><option>Maíz</option><option>Habas</option>
+        <option>Quinua</option><option>Frejol</option>
+      </select>
+      <label>Calidad:</label>
+      <select id="compraCalidad">
+        <option value="">-- Seleccione --</option>
+        <option>Extra</option><option>Tamal</option>
+        <option>Primera</option><option>Segunda</option>
+      </select>
+      <label>Precio por kilo:</label>
+      <input type="number" id="compraPrecio" step="0.01">
+      <label>Sacos:</label>
+      <input type="number" id="compraSacos">
+      <label>Kilos:</label>
+      <input type="number" id="compraKilos" step="0.01">
+      <label>Pago:</label>
+      <input type="number" id="compraPago" step="0.01">
+      <button type="submit" class="btn-primary">Registrar Compra</button>
+    </form>
+
+    <!-- Campo de búsqueda -->
+    <input type="text" id="searchCompras" class="search" placeholder="Buscar compra por nombre...">
+
+    <button class="btn-pdf" onclick="exportComprasPDF()">Exportar Compras PDF</button>
+    <button class="btn-secondary" onclick="exportComprasExcel()">Exportar Compras Excel</button>
+
+    <table id="tablaCompras">
+      <thead>
+        <tr>
+          <th>Fecha</th><th>Nombre</th><th>Tipo</th><th>Calidad</th>
+          <th>Precio</th><th>Sacos</th><th>Kilos</th><th>Total</th>
+          <th>Pago</th><th>Falta Pagar</th><th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    let ventas = JSON.parse(localStorage.getItem("ventas")) || [];
+    let compras = JSON.parse(localStorage.getItem("compras")) || [];
+    let editIndexVenta = null;
+    let editIndexCompra = null;
+
+    const tablaVentas = document.querySelector("#tablaVentas tbody");
+    const tablaCompras = document.querySelector("#tablaCompras tbody");
+
+    function renderVentas(filter=""){
+      tablaVentas.innerHTML = "";
+      ventas.forEach((v,i)=>{
+        if(filter && !v.nombre.toLowerCase().includes(filter.toLowerCase())) return;
+        tablaVentas.innerHTML += `<tr>
+          <td>${v.fecha||""}</td><td>${v.nombre||""}</td><td>${v.tipo||""}</td>
+          <td>${v.calidad||""}</td><td>${v.precio||0}</td>
+          <td>${v.sacos||0}</td><td>${v.kilos||0}</td><td>${v.total.toFixed(1)}</td>
+          <td>${v.pago||0}</td><td>${v.nuevoTotal.toFixed(1)}</td>
+          <td class="actions">
+            <button class="btn-secondary" onclick="editarVenta(${i})">Editar</button>
+            <button class="btn-danger" onclick="eliminarVenta(${i})">Eliminar</button>
+          </td>
+        </tr>`;
+      });
+      localStorage.setItem("ventas",JSON.stringify(ventas));
+    }
+
+    function renderCompras(filter=""){
+      tablaCompras.innerHTML = "";
+      compras.forEach((c,i)=>{
+        if(filter && !c.nombre.toLowerCase().includes(filter.toLowerCase())) return;
+        tablaCompras.innerHTML += `<tr>
+          <td>${c.fecha||""}</td><td>${c.nombre||""}</td><td>${c.tipo||""}</td>
+          <td>${c.calidad||""}</td><td>${c.precio||0}</td>
+          <td>${c.sacos||0}</td><td>${c.kilos||0}</td><td>${c.total.toFixed(1)}</td>
+          <td>${c.pago||0}</td><td>${c.falta||0}</td>
+          <td class="actions">
+            <button class="btn-secondary" onclick="editarCompra(${i})">Editar</button>
+            <button class="btn-danger" onclick="eliminarCompra(${i})">Eliminar</button>
+          </td>
+        </tr>`;
+      });
+      localStorage.setItem("compras",JSON.stringify(compras));
+    }
+
+    // REGISTRAR VENTA
+    document.getElementById("ventaForm").addEventListener("submit", e=>{
+      e.preventDefault();
+      const fecha = document.getElementById("ventaFecha").value;
+      const nombre = document.getElementById("ventaNombre").value;
+      const tipo = document.getElementById("ventaTipo").value;
+      const calidad = document.getElementById("ventaCalidad").value;
+      const precio = parseFloat(document.getElementById("ventaPrecio").value) || 0;
+      const sacos = parseInt(document.getElementById("ventaSacos").value) || 0;
+      const pago = parseFloat(document.getElementById("ventaPago").value) || 0;
+      const kilos = sacos * 50;
+      const total = parseFloat((precio * kilos).toFixed(1));
+      const nuevoTotal = parseFloat((total - pago).toFixed(1));
+      const registro = {fecha,nombre,tipo,calidad,precio,sacos,kilos,total,pago,nuevoTotal};
+
+      if(editIndexVenta!==null){ ventas[editIndexVenta] = registro; editIndexVenta=null; }
+      else { ventas.push(registro); }
+      renderVentas(); e.target.reset();
+    });
+
+    // REGISTRAR COMPRA
+    document.getElementById("compraForm").addEventListener("submit", e=>{
+      e.preventDefault();
+      const fecha = document.getElementById("compraFecha").value;
+      const nombre = document.getElementById("compraNombre").value;
+      const tipo = document.getElementById("compraTipo").value;
+      const calidad = document.getElementById("compraCalidad").value;
+      const precio = parseFloat(document.getElementById("compraPrecio").value) || 0;
+      const sacos = parseInt(document.getElementById("compraSacos").value) || 0;
+      const kilosInput = parseInt(document.getElementById("compraKilos").value) || 0;
+      const kilos = kilosInput > 0 ? kilosInput : sacos*50;
+      const total = precio * kilos;
+      const pago = parseFloat(document.getElementById("compraPago").value) || 0;
+      const falta = total - pago;
+
+      const registro = {fecha,nombre,tipo,calidad,precio,sacos,kilos,total,pago,falta};
+
+      if(editIndexCompra!==null){ compras[editIndexCompra] = registro; editIndexCompra=null; }
+      else { compras.push(registro); }
+      renderCompras(); e.target.reset();
+    });
+
+    // EDITAR / ELIMINAR
+    function editarVenta(i){ const v=ventas[i];
+      document.getElementById("ventaFecha").value=v.fecha;
+      document.getElementById("ventaNombre").value=v.nombre;
+      document.getElementById("ventaTipo").value=v.tipo;
+      document.getElementById("ventaCalidad").value=v.calidad;
+      document.getElementById("ventaPrecio").value=v.precio;
+      document.getElementById("ventaSacos").value=v.sacos;
+      document.getElementById("ventaPago").value=v.pago;
+      editIndexVenta=i;
+    }
+    function eliminarVenta(i){ if(confirm("¿Eliminar esta venta?")){ ventas.splice(i,1); renderVentas(); } }
+    function editarCompra(i){ const c=compras[i];
+      document.getElementById("compraFecha").value=c.fecha;
+      document.getElementById("compraNombre").value=c.nombre;
+      document.getElementById("compraTipo").value=c.tipo;
+      document.getElementById("compraCalidad").value=c.calidad;
+      document.getElementById("compraPrecio").value=c.precio;
+      document.getElementById("compraSacos").value=c.sacos;
+      document.getElementById("compraKilos").value=c.kilos;
+      document.getElementById("compraPago").value=c.pago;
+      editIndexCompra=i;
+    }
+    function eliminarCompra(i){ if(confirm("¿Eliminar esta compra?")){ compras.splice(i,1); renderCompras(); } }
+
+    // BUSCAR
+    document.getElementById("searchVentas").addEventListener("input", e=> renderVentas(e.target.value));
+    document.getElementById("searchCompras").addEventListener("input", e=> renderCompras(e.target.value));
+
+    // EXPORTAR PDF
+    function exportVentasPDF(){
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.autoTable({ head:[["Fecha","Nombre","Tipo","Calidad","Precio","Sacos","Kilos","Total","Pago","Nuevo Total"]],
+        body: ventas.map(v=>[v.fecha,v.nombre,v.tipo,v.calidad,v.precio,v.sacos,v.kilos,v.total.toFixed(1),v.pago,v.nuevoTotal.toFixed(1)])
+      });
+      doc.save("ventas.pdf");
+    }
+    function exportComprasPDF(){
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.autoTable({ head:[["Fecha","Nombre","Tipo","Calidad","Precio","Sacos","Kilos","Total","Pago","Falta"]],
+        body: compras.map(c=>[c.fecha,c.nombre,c.tipo,c.calidad,c.precio,c.sacos,c.kilos,c.total,c.pago,c.falta])
+      });
+      doc.save("compras.pdf");
+    }
+
+    // EXPORTAR EXCEL
+    function exportVentasExcel(){
+      const ws = XLSX.utils.json_to_sheet(ventas.map(v=>({ ...v, total:v.total.toFixed(1), nuevoTotal:v.nuevoTotal.toFixed(1) })));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Ventas");
+      XLSX.writeFile(wb, "ventas.xlsx");
+    }
+    function exportComprasExcel(){
+      const ws = XLSX.utils.json_to_sheet(compras);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Compras");
+      XLSX.writeFile(wb, "compras.xlsx");
+    }
+
+    renderVentas(); renderCompras();
+  </script>
+</body>
+</html>
